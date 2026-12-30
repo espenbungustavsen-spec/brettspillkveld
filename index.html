@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Brettspillkveld – Espen, Erik & Morten</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      backdrop-filter: blur(8px);
+    }
+    .active-tab {
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- Toppheader -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20">
+          <i data-lucide="dices" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight leading-tight">Brettspillkveld</h1>
+          <p id="totalCountText" class="text-xs text-slate-400">Laster samling...</p>
+        </div>
+      </div>
+      <div id="syncBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 border border-slate-700 text-amber-400">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="syncText">Kobler til...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-4 pt-4">
+
+    <!-- VISNING 1: OVERSIKT -->
+    <section id="viewOverview">
+      <!-- Søk -->
+      <div class="relative mb-3">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="searchInput" type="text" placeholder="Søk etter spill, kommentar eller eier..."
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-500" />
+      </div>
+
+      <!-- Filterknapper -->
+      <div id="ownerFilters" class="flex gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar"></div>
+
+      <!-- Antall & Sortering -->
+      <div class="flex items-center justify-between mb-3 text-xs text-slate-400">
+        <span id="filteredCountText">0 spill</span>
+        <div class="flex items-center gap-2">
+          <label for="sortSelect">Sorter:</label>
+          <select id="sortSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 focus:outline-none focus:border-amber-500">
+            <option value="rank">Rangering (3 spillere)</option>
+            <option value="title">Alfabetisk (A–Å)</option>
+            <option value="owner">Eier</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Spilliste -->
+      <div id="gamesList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- VISNING 2: LEGG TIL / REDIGER -->
+    <section id="viewAdd" class="hidden">
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="formTitle" class="text-base font-bold">Legg til nytt spill</h2>
+          <button id="cancelEditBtn" class="hidden text-xs text-slate-400 hover:text-white">Avbryt redigering</button>
+        </div>
+
+        <form id="gameForm" class="space-y-3">
+          <input type="hidden" id="editGameId" />
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Spilltittel *</label>
+            <input id="titleInput" type="text" required placeholder="F.eks. Catan"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Eier *</label>
+              <select id="ownerInput" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="Espen">Espen</option>
+                <option value="Erik">Erik</option>
+                <option value="Morten">Morten</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Rangering (3 spillere)</label>
+              <input id="rankInput" type="number" min="1" placeholder="F.eks. 12"
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Antall spillere</label>
+              <input id="playersInput" type="text" placeholder="F.eks. 2–4"
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Alder</label>
+              <input id="ageInput" type="text" placeholder="F.eks. Fra 10 år"
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Kommentar for 3 erfarne spillere</label>
+            <textarea id="commentInput" rows="3" placeholder="Kort vurdering av hvordan spillet fungerer..."
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+          </div>
+
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2.5 rounded-xl text-sm transition">
+              Lagre spill
+            </button>
+            <button type="button" id="deleteGameBtn" class="hidden px-4 bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-400 font-semibold py-2.5 rounded-xl text-sm transition">
+              Slett
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- VISNING 3: TOPP 9 & STATISTIKK -->
+    <section id="viewTop" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4">
+        <h2 class="text-base font-bold mb-3 flex items-center gap-2">
+          <i data-lucide="pie-chart" class="w-4 h-4 text-amber-400"></i>
+          Fordeling per eier
+        </h2>
+        <div id="ownerStats" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4">
+        <h2 class="text-base font-bold mb-3 flex items-center gap-2">
+          <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+          Topp 9 for 3 erfarne spillere
+        </h2>
+        <div id="top9List" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast-melding -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white shadow-xl">
+    <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">Lagret!</span>
+  </div>
+
+  <!-- Bunnmeny -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-6 py-2">
+    <div class="max-w-xl mx-auto flex items-center justify-around">
+      <button data-tab="overview" class="nav-btn active-tab flex flex-col items-center gap-1 py-1 text-xs font-medium">
+        <i data-lucide="list" class="w-5 h-5"></i>
+        <span>Oversikt</span>
+      </button>
+      <button data-tab="add" class="nav-btn flex flex-col items-center gap-1 -mt-5">
+        <div class="w-12 h-12 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/30 border-4 border-slate-900">
+          <i data-lucide="plus" class="w-6 h-6"></i>
+        </div>
+        <span class="text-xs font-medium text-slate-300">Legg til</span>
+      </button>
+      <button data-tab="top" class="nav-btn flex flex-col items-center gap-1 py-1 text-xs font-medium text-slate-400">
+        <i data-lucide="trophy" class="w-5 h-5"></i>
+        <span>Topp 9</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Firebase + App-logikk -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Din egne Firebase-konfigurasjon
+    const firebaseConfig = {
+      apiKey: "AIzaSyBS3wTccXnTUTgnbZd0vQxF6W7z_ArP05k",
+      authDomain: "brettspill-espen-og-venner.firebaseapp.com",
+      projectId: "brettspill-espen-og-venner",
+      storageBucket: "brettspill-espen-og-venner.firebasestorage.app",
+      messagingSenderId: "392160854511",
+      appId: "1:392160854511:web:d102bd5f6ac01faaf7b61a"
+    };
+
+    // Forhåndsutfylte spill (42 spill med Espen, Erik og Morten)
+    const INITIAL_GAMES = [
+      { id: "brass-birmingham", title: "Brass: Birmingham", owner: "Erik", players: "2–4", age: "Fra 14 år", rank: 1, comment: "Et av verdens høyest rangerte strategispill. Helt i toppen spesifikt for 3 spillere, med perfekt balanse mellom økonomi og interaksjon." },
+      { id: "dune-imperium", title: "Dune: Imperium", owner: "Espen", players: "1–4", age: "Fra 14 år", rank: 2, comment: "En favoritt blant erfarne spillere. Deck-building og worker placement skalerer utmerket med 3, med tett kamp om ressurser." },
+      { id: "mansions-of-madness", title: "Mansions of Madness (2nd Edition)", owner: "Espen", players: "1–5", age: "Fra 14 år", rank: 3, comment: "Et av de beste samarbeidsspillene for 3 spillere. God innlevelse i historien uten for lang ventetid mellom rundene." },
+      { id: "mansions-horrific-journeys", title: "Mansions of Madness: Horrific Journeys", owner: "Espen", players: "1–5", age: "Fra 14 år", rank: 3, comment: "Utvidelse til Mansions of Madness (samme rangering som grunnspillet – topp samarbeidsspill for 3)." },
+      { id: "roll-for-the-galaxy", title: "Roll for the Galaxy", owner: "Morten", players: "2–5", age: "Fra 14 år", rank: 4, comment: "Kåret til best med 3 spillere på BGG. Kjapt og dypt terning- og motorbyggingsspill med god interaksjon på 3." },
+      { id: "dominion", title: "Dominion (grunnspill)", owner: "Espen", players: "2–4", age: "Fra 13 år", rank: 5, comment: "Klassisk deck-building som ofte regnes som skarpest med 2–3 spillere. Raske runder og god oversikt over motstanderne." },
+      { id: "dominion-alchemy", title: "Dominion: Alchemy", owner: "Espen", players: "2–4", age: "Fra 13 år", rank: 5, comment: "Utvidelse til Dominion (samme rangering som grunnspillet – raskt og skarpt med 3 spillere)." },
+      { id: "dominion-seaside", title: "Dominion: Seaside", owner: "Espen", players: "2–4", age: "Fra 13 år", rank: 5, comment: "Utvidelse til Dominion (samme rangering som grunnspillet – raskt og skarpt med 3 spillere)." },
+      { id: "lords-of-waterdeep", title: "Lords of Waterdeep", owner: "Morten", players: "2–5", age: "Fra 12 år", rank: 6, comment: "Svært godt worker placement-spill som er raskt, fleksibelt og balansert på 3 spillere." },
+      { id: "alchemists", title: "Alchemists", owner: "Espen", players: "2–4", age: "Fra 13 år", rank: 7, comment: "Et utfordrende deduksjons- og worker placement-spill for erfarne spillere som passer utmerket for 3." },
+      { id: "this-war-of-mine", title: "This War of Mine: The Board Game", owner: "Espen", players: "1–6", age: "Fra 18 år", rank: 8, comment: "Tungt, tematisk og følelsesladet samarbeidsspill. 3 spillere gir fine diskusjoner rundt valgene uten at det blir for mange kokker." },
+      { id: "azul", title: "Azul", owner: "Espen", players: "2–4", age: "Fra 8 år", rank: 9, comment: "Enkle regler, men et nådeløst og taktisk spill. Med 3 spillere er det litt mindre hate-drafting enn på 2, men fortsatt knallhardt." },
+      { id: "furnace", title: "Furnace", owner: "Espen", players: "2–4", age: "Fra 12 år", rank: 10, comment: "Raskt og smart motorbyggings- og auksjonsspill. Med 3 spillere er det litt mer spillerom enn på 4, men spennende budrunder." },
+      { id: "starship-captains", title: "Starship Captains", owner: "Espen", players: "1–4", age: "Fra 12 år", rank: 11, comment: "Strategisk romfartsspill med fargekodet worker placement og motorbygging som flyter svært fint med 3 spillere." },
+      { id: "carcassonne", title: "Carcassonne", owner: "Erik", players: "2–5", age: "Fra 7 år", rank: 12, comment: "Tidløs klassiker som for erfarne spillere blir svært taktisk med 3 spillere (mye mulighet til å stjele byer og jorder)." },
+      { id: "eminent-domain", title: "Eminent Domain", owner: "Espen", players: "2–4", age: "Fra 14 år", rank: 13, comment: "Solid sci-fi deck-building med rollevalg, som har et veldig fint tempo med 3 spillere." },
+      { id: "century-spice-road", title: "Century: Spice Road", owner: "Espen", players: "2–5", age: "Fra 8 år", rank: 14, comment: "Elegant og stramt motorbyggingsspill. Med 3 spillere er det god flyt og kort ventetid." },
+      { id: "dragonfire", title: "Dragonfire", owner: "Espen", players: "2–6", age: "Fra 13 år", rank: 15, comment: "Utfordrende samarbeidsspill med deck-building satt til D&D-universet. Balanserer godt med 3 helter." },
+      { id: "kingsburg", title: "Kingsburg", owner: "Espen", players: "2–5", age: "Fra 13 år", rank: 16, comment: "Klassisk terningplasseringsspill som er både kjapt og strategisk med 3 spillere." },
+      { id: "acquire", title: "Acquire", owner: "Espen", players: "2–6", age: "Fra 12 år", rank: 17, comment: "Et klassisk og skarpt aksje- og investeringsspill som fungerer bra på 3 (selv om mange foretrekker 4)." },
+      { id: "bad-company", title: "Bad Company", owner: "Espen", players: "1–6", age: "Fra 8 år", rank: 18, comment: "Lettbeint og gøyalt motorbyggingsspill med fint tempo på 3." },
+      { id: "prosperity", title: "Prosperity", owner: "Espen", players: "2–4", age: "Fra 13 år", rank: 19, comment: "Økonomisk miljøspill fra skaperne av Dominion som skalerer helt greit til 3 spillere." },
+      { id: "aqua-romana", title: "Aqua Romana", owner: "Espen", players: "2–4", age: "Fra 8 år", rank: 20, comment: "Et litt eldre, men taktisk fliseleggingsspill som fungerer bra med 3." },
+      { id: "ticket-to-ride-london", title: "Ticket to Ride: London", owner: "Espen", players: "2–4", age: "Fra 8 år", rank: 20, comment: "En raskere og mer kompakt versjon av klassiske Ticket to Ride (10–15 min). Fungerer fint som en kjapp oppvarming på 3." },
+      { id: "mlem-space-agency", title: "MLEM: Space Agency", owner: "Espen", players: "2–5", age: "Fra 8 år", rank: 21, comment: "Morsomt push-your-luck-spill med terninger som gir fin spenning med 3." },
+      { id: "airships", title: "Airships (Giganten der Lüfte)", owner: "Espen", players: "2–4", age: "Fra 10 år", rank: 22, comment: "Terningbasert byggespill som passer helt fint for 3 spillere." },
+      { id: "speculation", title: "Speculation", owner: "Espen", players: "3–6", age: "Fra 10 år", rank: 23, comment: "Raskt og litt kaotisk aksjespill. Fungerer på 3, men har mer liv med 4–6." },
+      { id: "mtg-commander", title: "Magic: The Gathering – Commander", owner: "Erik", players: "2–6 (oftest 4)", age: "Fra 13 år", rank: 24, comment: "Ekstremt dypt, men Commander-formatet er balansert for 4 spillere. Med 3 blir den politiske dynamikken ofte skjev (2 mot 1)." },
+      { id: "game-of-thrones", title: "A Game of Thrones: The Board Game", owner: "Espen", players: "3–6", age: "Fra 14 år", rank: 25, comment: "Står 3–6 på esken, men bør spilles med 5–6 spillere (helst 6). På 3 spillere blir kartet altfor åpent og ubalansert." },
+      { id: "battlestar-galactica", title: "Battlestar Galactica: The Board Game", owner: "Espen", players: "3–6", age: "Fra 14 år", rank: 26, comment: "Fantastisk spill med skjulte forrædere, men på 3 spillere faller mye av spenningen bort. Bør spilles med 5 spillere." },
+      { id: "war-on-terror", title: "War on Terror: The Boardgame", owner: "Espen", players: "2–6", age: "Fra 14 år", rank: 27, comment: "Kaotisk og satirisk spill som trenger minst 4–6 spillere for at diplomati og allianser skal skinne." },
+      { id: "tsuro", title: "Tsuro", owner: "Espen", players: "2–8", age: "Fra 8 år", rank: 28, comment: "Veldig enkelt og raskt, men mangler dybden erfarne spillere ofte ser etter på 3." },
+      { id: "innelast", title: "Innelåst", owner: "Espen", players: "2–5", age: "Fra 10 år", rank: 29, comment: "Et enklere strategispill/familiespill." },
+      { id: "bang", title: "BANG!", owner: "Espen", players: "4–7", age: "Fra 8 år", rank: 30, comment: "Skjulte roller-spill som krever minst 4 spillere (helst 5–7)." },
+      { id: "20-kortspill", title: "20 Kortspill", owner: "Espen", players: "1–10+", age: "Fra 6 år", rank: 31, comment: "Avhenger av hvilket kortspill dere velger (noen er gøye for 3, som Idiot eller Vri åtter)." },
+      { id: "alias", title: "Alias", owner: "Espen", players: "4+", age: "Fra 10 år", rank: 32, comment: "Festspill for 4+ spillere (lagspill)." },
+      { id: "ryktet-gar", title: "Ryktet Går", owner: "Espen", players: "4–8", age: "Fra 8 år", rank: 33, comment: "Fest-/tegningspill som krever 4–8 spillere for å fungere skikkelig." },
+      { id: "starfighter", title: "Starfighter", owner: "Espen", players: "2", age: "Fra 12 år", rank: 34, comment: "Kun for 2 spillere (kan ikke spilles av 3)." },
+      { id: "bamsens-fodselsdag", title: "Bamsens Fødselsdag", owner: "Espen", players: "2–6", age: "Fra 4 år", rank: 35, comment: "Barnespill fra 4 år." },
+      { id: "mitt-forste-alias", title: "Mitt første Alias", owner: "Espen", players: "4+", age: "Fra 5 år", rank: 36, comment: "Barnespill fra 5 år (4+ spillere)." },
+      { id: "gravitrax-junior", title: "GraviTrax Junior", owner: "Espen", players: "1+", age: "Fra 3 år", rank: 37, comment: "Kulebanesett / leke for små barn fra 3 år." },
+      { id: "gemini-neon", title: "Gemini Neon", owner: "Morten", players: "Ukjent", age: "Ukjent", rank: null, comment: "Ikke funnet i brettspilldatabaser – sjekk gjerne tittelen med Morten." }
+    ];
+
+    let games = [];
+    let currentOwnerFilter = "Alle";
+    let useCloud = false;
+    let db = null;
+    const STORAGE_KEY = "brettspillkveld_local_v1";
+
+    const OWNER_STYLES = {
+      "Espen": "bg-amber-500/20 text-amber-300 border-amber-500/30",
+      "Erik": "bg-sky-500/20 text-sky-300 border-sky-500/30",
+      "Morten": "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+    };
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+      const toastIcon = document.getElementById("toastIcon");
+      toastText.textContent = message;
+      if (toastIcon) {
+        toastIcon.setAttribute("class", isError ? "w-4 h-4 text-rose-400" : "w-4 h-4 text-emerald-400");
+        toastIcon.setAttribute("data-lucide", isError ? "alert-circle" : "check-circle");
+      }
+      toast.classList.remove("hidden");
+      toast.classList.add("flex");
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+      }, 2800);
+    }
+
+    function setSyncStatus(mode) {
+      const dot = document.getElementById("syncDot");
+      const text = document.getElementById("syncText");
+      const badge = document.getElementById("syncBadge");
+      if (mode === "cloud") {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        text.textContent = "Synkronisert";
+        badge.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        text.textContent = "Lokal";
+        badge.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 border border-slate-700 text-amber-400";
+      }
+    }
+
+    async function initData() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        const colRef = collection(db, "spill");
+
+        // Sjekk om databasen er tom første gang, legg inn de 42 spillene
+        const snapshot = await getDocs(colRef);
+        if (snapshot.empty) {
+          for (const g of INITIAL_GAMES) {
+            await setDoc(doc(db, "spill", g.id), g);
+          }
+        }
+
+        // Lytt på sanntidsendringer
+        onSnapshot(colRef, (snap) => {
+          games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          useCloud = true;
+          setSyncStatus("cloud");
+          renderAll();
+        }, (err) => {
+          console.error("Firestore lyttefeil:", err);
+          fallbackLocal();
+        });
+      } catch (err) {
+        console.error("Firebase init feil:", err);
+        fallbackLocal();
+      }
+    }
+
+    function fallbackLocal() {
+      useCloud = false;
+      setSyncStatus("local");
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        games = JSON.parse(saved);
+      } else {
+        games = [...INITIAL_GAMES];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById("totalCountText").textContent = `${games.length} brettspill i samlingen`;
+      renderFilters();
+      renderList();
+      renderTop9AndStats();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderFilters() {
+      const container = document.getElementById("ownerFilters");
+      const owners = ["Alle", "Espen", "Erik", "Morten"];
+      container.innerHTML = owners.map(owner => {
+        const count = owner === "Alle" ? games.length : games.filter(g => g.owner === owner).length;
+        const active = currentOwnerFilter === owner;
+        return `
+          <button data-owner="${owner}" class="filter-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition border ${
+            active
+              ? "bg-amber-500 text-slate-950 border-amber-400"
+              : "bg-slate-800/80 text-slate-300 border-slate-700 hover:border-slate-500"
+          }">
+            ${owner} <span class="opacity-70 ml-1">${count}</span>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentOwnerFilter = btn.dataset.owner;
+          renderFilters();
+          renderList();
+        });
+      });
+    }
+
+    function renderList() {
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sort = document.getElementById("sortSelect").value;
+
+      let filtered = games.filter(g => {
+        const matchesOwner = currentOwnerFilter === "Alle" || g.owner === currentOwnerFilter;
+        const matchesSearch = !search ||
+          (g.title || "").toLowerCase().includes(search) ||
+          (g.owner || "").toLowerCase().includes(search) ||
+          (g.comment || "").toLowerCase().includes(search);
+        return matchesOwner && matchesSearch;
+      });
+
+      filtered.sort((a, b) => {
+        if (sort === "rank") {
+          const ra = a.rank ? Number(a.rank) : 999;
+          const rb = b.rank ? Number(b.rank) : 999;
+          if (ra !== rb) return ra - rb;
+          return (a.title || "").localeCompare(b.title || "", "no");
+        }
+        if (sort === "owner") {
+          const cmp = (a.owner || "").localeCompare(b.owner || "", "no");
+          return cmp !== 0 ? cmp : (a.title || "").localeCompare(b.title || "", "no");
+        }
+        return (a.title || "").localeCompare(b.title || "", "no");
+      });
+
+      document.getElementById("filteredCountText").textContent = `${filtered.length} spill`;
+      const list = document.getElementById("gamesList");
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-500 py-10 text-sm">Ingen spill matcher søket.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(g => {
+        const ownerClass = OWNER_STYLES[g.owner] || "bg-slate-700/50 text-slate-300 border-slate-600";
+        const rankBadge = g.rank ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950">#${g.rank}</span>` : "";
+        return `
+          <div data-id="${g.id}" class="game-card glass-card rounded-2xl p-3.5 cursor-pointer hover:border-amber-500/50 transition">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <h3 class="font-bold text-sm text-white leading-snug">${escapeHtml(g.title)}</h3>
+              ${rankBadge}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2 text-xs">
+              <span class="px-2 py-0.5 rounded-md border font-medium ${ownerClass}">${escapeHtml(g.owner)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300">${escapeHtml(g.players || "–")} spillere</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-300">${escapeHtml(g.age || "–")}</span>
+            </div>
+            ${g.comment ? `<p class="text-xs text-slate-400 leading-relaxed line-clamp-2">${escapeHtml(g.comment)}</p>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".game-card").forEach(card => {
+        card.addEventListener("click", () => openEdit(card.dataset.id));
+      });
+    }
+
+    function renderTop9AndStats() {
+      const statsEl = document.getElementById("ownerStats");
+      const owners = ["Espen", "Erik", "Morten"];
+      statsEl.innerHTML = owners.map(o => {
+        const count = games.filter(g => g.owner === o).length;
+        return `
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-xl font-bold text-amber-400">${count}</div>
+            <div class="text-xs text-slate-400 mt-0.5">${o}</div>
+          </div>
+        `;
+      }).join("");
+
+      const topEl = document.getElementById("top9List");
+      const top = [...games]
+        .filter(g => g.rank && g.rank >= 1 && g.rank <= 9)
+        .sort((a, b) => a.rank - b.rank);
+
+      topEl.innerHTML = top.map(g => {
+        const ownerClass = OWNER_STYLES[g.owner] || "bg-slate-700 text-slate-200";
+        return `
+          <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center">${g.rank}</span>
+                <span class="font-semibold text-sm text-white">${escapeHtml(g.title)}</span>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded border ${ownerClass}">${escapeHtml(g.owner)}</span>
+            </div>
+            <p class="text-xs text-slate-400 pl-8">${escapeHtml(g.comment || "")}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchTab(tab) {
+      document.getElementById("viewOverview").classList.toggle("hidden", tab !== "overview");
+      document.getElementById("viewAdd").classList.toggle("hidden", tab !== "add");
+      document.getElementById("viewTop").classList.toggle("hidden", tab !== "top");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        if (btn.dataset.tab !== "add") {
+          btn.classList.toggle("active-tab", isActive);
+          btn.classList.toggle("text-slate-400", !isActive);
+        }
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openEdit(id) {
+      const game = games.find(g => g.id === id);
+      if (!game) return;
+      document.getElementById("editGameId").value = game.id;
+      document.getElementById("titleInput").value = game.title || "";
+      document.getElementById("ownerInput").value = game.owner || "Espen";
+      document.getElementById("rankInput").value = game.rank || "";
+      document.getElementById("playersInput").value = game.players || "";
+      document.getElementById("ageInput").value = game.age || "";
+      document.getElementById("commentInput").value = game.comment || "";
+      document.getElementById("formTitle").textContent = "Rediger spill";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      document.getElementById("deleteGameBtn").classList.remove("hidden");
+      switchTab("add");
+    }
+
+    function resetForm() {
+      document.getElementById("gameForm").reset();
+      document.getElementById("editGameId").value = "";
+      document.getElementById("formTitle").textContent = "Legg til nytt spill";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+      document.getElementById("deleteGameBtn").classList.add("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Event listeners
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.tab === "add") resetForm();
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderList);
+    document.getElementById("sortSelect").addEventListener("change", renderList);
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      resetForm();
+      switchTab("overview");
+    });
+
+    document.getElementById("gameForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const existingId = document.getElementById("editGameId").value;
+      const title = document.getElementById("titleInput").value.trim();
+      const id = existingId || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now();
+      const rankVal = document.getElementById("rankInput").value;
+      const gameData = {
+        id,
+        title,
+        owner: document.getElementById("ownerInput").value,
+        players: document.getElementById("playersInput").value.trim() || "Ukjent",
+        age: document.getElementById("ageInput").value.trim() || "Ukjent",
+        rank: rankVal ? Number(rankVal) : null,
+        comment: document.getElementById("commentInput").value.trim()
+      };
+
+      try {
+        if (useCloud && db) {
+          await setDoc(doc(db, "spill", id), gameData);
+        } else {
+          const idx = games.findIndex(g => g.id === id);
+          if (idx >= 0) games[idx] = gameData;
+          else games.push(gameData);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+          renderAll();
+        }
+        showToast(existingId ? "Spill oppdatert!" : "Spill lagt til!");
+        resetForm();
+        switchTab("overview");
+      } catch (err) {
+        console.error(err);
+        showToast("Kunne ikke lagre spillet.", true);
+      }
+    });
+
+    document.getElementById("deleteGameBtn").addEventListener("click", async () => {
+      const id = document.getElementById("editGameId").value;
+      if (!id) return;
+      if (!confirm("Vil du slette dette spillet fra listen?")) return;
+      try {
+        if (useCloud && db) {
+          await deleteDoc(doc(db, "spill", id));
+        } else {
+          games = games.filter(g => g.id !== id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+          renderAll();
+        }
+        showToast("Spill slettet.");
+        resetForm();
+        switchTab("overview");
+      } catch (err) {
+        console.error(err);
+        showToast("Kunne ikke slette spillet.", true);
+      }
+    });
+
+    initData();
+  </script>
+</body>
+</html>
